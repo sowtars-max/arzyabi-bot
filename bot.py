@@ -573,6 +573,7 @@ def process_command(msg):
 def handle_message(msg):
     if msg.get("chat", {}).get("type") != "private":
         return
+    msg["chat_id"] = msg["chat"]["id"]
     uid = msg["from"]["id"]
 
     if OWNER_ID_ENV:
