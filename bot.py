@@ -204,6 +204,9 @@ WELCOME = ("سلام 🌸\nبه ربات ارتعاش اسم خوش اومدی �
            "اسم کوچیکت رو به فارسی بفرست تا ارتعاش اسمت رو به‌صورت رایگان، بر اساس حساب ابجد و طبایع حروف، برات محاسبه کنم.")
 
 BUY_MARKUP = {"inline_keyboard": [[{"text": f"🌟 تحلیل جامع ۱۸ بخشی ({PRICE_TEXT})", "callback_data": "buy"}]]}
+MENU_MARKUP = {"keyboard": [[{"text": "✨ ارتعاش اسم"}]], "resize_keyboard": True, "is_persistent": True}
+MENU_WORDS = ("ارتعاش", "محاسبه", "تحلیل", "شروع", "منو", "راهنما", "اسم من", "خرید", "پرداخت")
+ASK_NAME = "اسم کوچیکت رو به فارسی بنویس و بفرست ✨ (مثلاً: محبوبه)"
 AGAIN_MARKUP = {"inline_keyboard": [[{"text": "🔄 محاسبه یک اسم دیگر", "callback_data": "again"}]]}
 
 
@@ -266,17 +269,24 @@ def handle_message(msg):
     if text.startswith("/start") or text in ("/new", "شروع"):
         st["stage"] = "idle"
         save_json(USERS_FILE, users)
-        send(chat_id, WELCOME)
+        send(chat_id, WELCOME, MENU_MARKUP)
         return
     if text == "/stats" and OWNER_ID and str(uid) == OWNER_ID:
         send(chat_id, f"📊 رایگان: {stats.get('free', 0)}\n💰 پولی: {stats.get('paid', 0)}\n👥 کاربران: {len(users)}")
         return
 
+    if st.get("stage") == "awaiting_receipt" and text == "✨ ارتعاش اسم":
+        st["stage"] = "idle"
+        save_json(USERS_FILE, users)
     if st.get("stage") == "awaiting_receipt":
         # تأیید آسان: هر عکس، فایل یا متنی به عنوان رسید پذیرفته می‌شود
         deliver_paid(chat_id, uid, msg)
         return
 
+    if text and (any(w in text for w in MENU_WORDS) or len(text.split()) > 3 or text.startswith("/")):
+        # دکمه‌های منو یا متن غیر اسم: اسم را بپرس
+        send(chat_id, ASK_NAME, MENU_MARKUP)
+        return
     if text:
         handle_name(chat_id, uid, text)
     else:
